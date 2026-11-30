@@ -46,7 +46,7 @@ if (typeof document !== "undefined") {
     "Sigue, sigue… que el regalo lo vas a comprar igual 🎁",
     "A la ruleta no se la marea: es lo que hay 🎅",
   ];
-  let nFrase = 0;
+  let nFrase = -1;
 
   const { invitados: INVITADOS, asignacion } = decodificar(DATOS);
   const N = INVITADOS.length;
@@ -233,7 +233,11 @@ if (typeof document !== "undefined") {
       recordarGiro(yo);
       mostrar();
       if (repetido) {
-        resExtra.textContent = FRASES[nFrase++ % FRASES.length];
+        // Frase al azar, sin repetir la anterior
+        let k;
+        do { k = Math.floor(Math.random() * FRASES.length); } while (k === nFrase);
+        nFrase = k;
+        resExtra.textContent = FRASES[k];
       } else {
         resExtra.textContent = "";
         celebrar();
