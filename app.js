@@ -35,6 +35,18 @@ if (typeof document !== "undefined") {
   const resNombre = document.getElementById("res-nombre");
   const resQuien = document.getElementById("res-quien");
   const ocultar = document.getElementById("ocultar");
+  const resExtra = document.getElementById("res-extra");
+
+  // Se puede girar las veces que se quiera, pero siempre sale lo mismo.
+  const FRASES = [
+    "Por mucho que gires, la suerte está echada 🎲",
+    "¿Otra vez? La ruleta no cambia de opinión 😏",
+    "Ni girando hasta Reyes te va a salir otro 👑",
+    "La IA lo ha dicho y no acepta sobornos 🤖",
+    "Sigue, sigue… que el regalo lo vas a comprar igual 🎁",
+    "A la ruleta no se la marea: es lo que hay 🎅",
+  ];
+  let nFrase = 0;
 
   const { invitados: INVITADOS, asignacion } = decodificar(DATOS);
   const N = INVITADOS.length;
@@ -45,40 +57,125 @@ if (typeof document !== "undefined") {
   function dibujar() {
     const ctx = canvas.getContext("2d");
     const R = canvas.width / 2;
+    const ARO = 34; // grosor del aro dorado
+    const r = R - ARO;
     const seg = (2 * Math.PI) / N;
     ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    // Aro dorado
+    const oro = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
+    oro.addColorStop(0, "#ffe8a3");
+    oro.addColorStop(0.45, "#f2c14e");
+    oro.addColorStop(1, "#b8860b");
+    ctx.beginPath();
+    ctx.arc(R, R, R - 2, 0, 2 * Math.PI);
+    ctx.fillStyle = oro;
+    ctx.fill();
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = "#8a6510";
+    ctx.stroke();
+
+    // Sectores
     INVITADOS.forEach((inv, i) => {
       ctx.beginPath();
       ctx.moveTo(R, R);
-      ctx.arc(R, R, R - 6, i * seg, (i + 1) * seg);
+      ctx.arc(R, R, r, i * seg, (i + 1) * seg);
       ctx.closePath();
       ctx.fillStyle = inv.color;
       ctx.fill();
-      ctx.strokeStyle = "#fff";
-      ctx.lineWidth = 4;
-      ctx.stroke();
+    });
 
+    // Brillo: más claro en el centro, más oscuro hacia el borde
+    const brillo = ctx.createRadialGradient(R, R, 0, R, R, r);
+    brillo.addColorStop(0, "rgba(255,255,255,.28)");
+    brillo.addColorStop(0.55, "rgba(255,255,255,0)");
+    brillo.addColorStop(1, "rgba(0,0,0,.22)");
+    ctx.beginPath();
+    ctx.arc(R, R, r, 0, 2 * Math.PI);
+    ctx.fillStyle = brillo;
+    ctx.fill();
+
+    // Separadores y nombres
+    INVITADOS.forEach((inv, i) => {
       ctx.save();
       ctx.translate(R, R);
-      ctx.rotate((i + 0.5) * seg);
-      ctx.fillStyle = inv.texto;
-      ctx.font = "bold 34px system-ui, -apple-system, sans-serif";
+      ctx.rotate(i * seg);
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(r, 0);
+      ctx.strokeStyle = "rgba(255,248,231,.85)";
+      ctx.lineWidth = 3;
+      ctx.stroke();
+      ctx.rotate(seg / 2);
+      ctx.font = '800 33px "Nunito", system-ui, -apple-system, sans-serif';
       ctx.textAlign = "right";
       ctx.textBaseline = "middle";
-      ctx.fillText(inv.nombre, R - 28, 0);
+      ctx.shadowColor = inv.texto === "#fff" ? "rgba(0,0,0,.45)" : "rgba(255,255,255,.45)";
+      ctx.shadowBlur = 4;
+      ctx.fillStyle = inv.texto;
+      ctx.fillText(inv.nombre, r - 22, 0);
       ctx.restore();
     });
+
+    // Borde interior del aro y bombillas
+    ctx.beginPath();
+    ctx.arc(R, R, r, 0, 2 * Math.PI);
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = "#8a6510";
+    ctx.stroke();
+    const BOMBILLAS = N * 2;
+    for (let k = 0; k < BOMBILLAS; k++) {
+      const ang = (k * 2 * Math.PI) / BOMBILLAS;
+      const x = R + (R - ARO / 2 - 1) * Math.cos(ang);
+      const y = R + (R - ARO / 2 - 1) * Math.sin(ang);
+      ctx.beginPath();
+      ctx.arc(x, y, 8, 0, 2 * Math.PI);
+      ctx.fillStyle = k % 2 ? "#c1121f" : "#fff8e7";
+      ctx.shadowColor = k % 2 ? "rgba(193,18,31,.9)" : "rgba(255,255,255,.9)";
+      ctx.shadowBlur = 10;
+      ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = "rgba(90,60,5,.6)";
+      ctx.stroke();
+    }
+
+    // Centro
+    ctx.beginPath();
+    ctx.arc(R, R, 46, 0, 2 * Math.PI);
+    ctx.fillStyle = oro;
+    ctx.shadowColor = "rgba(0,0,0,.45)";
+    ctx.shadowBlur = 12;
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = "#8a6510";
+    ctx.stroke();
     ctx.beginPath();
     ctx.arc(R, R, 34, 0, 2 * Math.PI);
     ctx.fillStyle = "#fff8e7";
     ctx.fill();
-    ctx.strokeStyle = "#f2c14e";
-    ctx.lineWidth = 6;
-    ctx.stroke();
     ctx.font = "40px system-ui, sans-serif";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillText("🎄", R, R + 2);
+  }
+
+  function celebrar() {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const colores = ["#c1121f", "#f2c14e", "#58d68d", "#fff8e7", "#5dade2", "#ff70a6"];
+    for (let i = 0; i < 70; i++) {
+      const c = document.createElement("span");
+      c.className = "confeti";
+      c.style.left = Math.random() * 100 + "vw";
+      c.style.background = colores[i % colores.length];
+      c.style.setProperty("--deriva", Math.random() * 30 - 15 + "vw");
+      c.style.setProperty("--giro", Math.random() * 1080 - 540 + "deg");
+      c.style.animationDuration = 1.8 + Math.random() * 1.8 + "s";
+      c.style.animationDelay = Math.random() * 0.5 + "s";
+      c.addEventListener("animationend", () => c.remove());
+      document.body.appendChild(c);
+    }
   }
 
   function girarHasta(indice, alTerminar) {
@@ -92,13 +189,16 @@ if (typeof document !== "undefined") {
   // Recuerda en este navegador quién ha girado ya (puede fallar en modo privado).
   // La clave depende de los datos: si cambia el sorteo, todos vuelven a girar.
   const CLAVE = `amigo-invisible:${DATOS.slice(-12)}:`;
+  const giradosAhora = new Set(); // por si el navegador no deja guardar nada
   function yaGiro(i) {
+    if (giradosAhora.has(i)) return true;
     try { return localStorage.getItem(CLAVE + i) === "1"; }
     catch { return false; }
   }
   function recordarGiro(i) {
+    giradosAhora.add(i);
     try { localStorage.setItem(CLAVE + i, "1"); }
-    catch { /* sin almacenamiento: simplemente volverá a girar */ }
+    catch { /* sin almacenamiento: se recuerda solo mientras la página siga abierta */ }
   }
 
   form.addEventListener("submit", (e) => {
@@ -124,22 +224,20 @@ if (typeof document !== "undefined") {
       resultado.hidden = false;
       resultado.scrollIntoView({ behavior: "smooth", block: "nearest" });
       girando = false;
+      boton.disabled = false;
     };
 
-    if (yaGiro(yo)) {
-      // Ya giró en este dispositivo: se enseña directamente, sin animación.
-      canvas.style.transition = "none";
-      girarHasta(asignacion[yo]);
-      canvas.offsetWidth; // aplica el cambio antes de reactivar la transición
-      canvas.style.transition = "";
-      aviso.textContent = "Ya habías girado: este es tu amigo invisible.";
-      mostrar();
-      return;
-    }
+    const repetido = yaGiro(yo);
     canvas.scrollIntoView({ behavior: "smooth", block: "center" });
     girarHasta(asignacion[yo], () => {
       recordarGiro(yo);
       mostrar();
+      if (repetido) {
+        resExtra.textContent = FRASES[nFrase++ % FRASES.length];
+      } else {
+        resExtra.textContent = "";
+        celebrar();
+      }
     });
   });
 
@@ -165,4 +263,6 @@ if (typeof document !== "undefined") {
   }
 
   dibujar();
+  // Redibuja cuando termine de cargar la tipografía de los nombres.
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(dibujar);
 }
